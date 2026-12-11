@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="JLV TOWER — maquette numérique interactive WebGL d'une tour de 56 niveaux. JLV LABS.">
+<meta name="theme-color" content="#04070d">
+<title>JLV TOWER — Architectural Intelligence | JLV LABS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304070d'/%3E%3Crect x='12' y='8' width='8' height='20' fill='%2341d8ff'/%3E%3Cpath d='M12 8l4-3 4 3z' fill='%23d8b25c'/%3E%3Crect x='15.4' y='1.5' width='1.2' height='4' fill='%23d8b25c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#04070d;
+    --panel:rgba(8,14,25,.66);
+    --stroke:rgba(120,200,255,.14);
+    --stroke2:rgba(120,200,255,.30);
+    --cyan:#41d8ff;
+    --gold:#d8b25c;
+    --txt:#dbe7f4;
+    --dim:#7d8ea3;
+    --red:#ff5a4e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+    font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:13px;
+    -webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+  canvas{display:block;outline:none}
+  #app{position:fixed;inset:0}
+  [hidden]{display:none!important}
+
+  /* ---------- Panneaux translucides ---------- */
+  .panel{position:absolute;background:var(--panel);border:1px solid var(--stroke);
+    border-radius:12px;backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+    box-shadow:0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);padding:14px 16px;z-index:5}
+
+  /* ---------- Titre ---------- */
+  #brand{top:18px;left:18px;min-width:280px}
+  #brand h1{font-family:'Rajdhani','Inter',sans-serif;font-weight:700;font-size:30px;
+    letter-spacing:.34em;color:#fff;line-height:1}
+  #brand h1 span{color:var(--cyan)}
+  #brand .sub{margin-top:6px;font-size:10px;letter-spacing:.28em;color:var(--gold);
+    text-transform:uppercase;font-weight:500}
+  #brand .rule{height:1px;margin-top:10px;background:linear-gradient(90deg,var(--cyan),transparent)}
+  #brand .meta{display:flex;gap:10px;margin-top:8px;font-size:10px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+  #brand .meta .ver{margin-left:auto;color:var(--cyan);font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.2em}
+
+  /* ---------- Barre d'outils ---------- */
+  #tools{top:18px;left:50%;transform:translateX(-50%);padding:8px;display:flex;gap:6px}
+  #tools button{padding:7px 11px;font-size:11px}
+  #hintChip{position:absolute;top:72px;left:50%;transform:translateX(-50%);z-index:4;
+    font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);white-space:nowrap;
+    padding:7px 14px;border-radius:20px;background:rgba(8,14,25,.5);border:1px solid var(--stroke);
+    transition:opacity .8s ease;pointer-events:none}
+  #hintChip b{color:var(--cyan);font-weight:500}
+  #hintChip.off{opacity:0}
+
+  /* ---------- Télémétrie ---------- */
+  #telemetry{top:18px;right:18px;width:276px;max-height:calc(100vh - 230px);overflow-y:auto;scrollbar-width:thin}
+  #telemetry h2, .grp h2, #gauge h2, #help h2{font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;
+    letter-spacing:.3em;color:var(--cyan);text-transform:uppercase;margin-bottom:8px}
+  .trow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;
+    border-bottom:1px dashed rgba(125,142,163,.15)}
+  .trow:last-of-type{border-bottom:none}
+  .trow .k{color:var(--dim);font-size:11px;letter-spacing:.06em;white-space:nowrap}
+  .trow .v{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:14px;color:#fff;
+    font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .trow .v.gold{color:var(--gold)}
+  .trow .v.cyan{color:var(--cyan)}
+  .trow .v.ok{color:#7dffb4}
+
+  #floorCard{margin-top:12px;padding-top:12px;border-top:1px solid var(--stroke2);animation:cardIn .35s ease}
+  @keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .fc-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .fc-num{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:24px;color:#fff;letter-spacing:.06em}
+  .fc-prog{font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:3px 8px;border-radius:10px;
+    border:1px solid currentColor;white-space:nowrap}
+  .fc-btns{margin-top:10px}
+  .fc-btns button{padding:6px 10px}
+
+  /* ---------- Jauge des niveaux ---------- */
+  #gauge{left:18px;top:150px;bottom:220px;width:96px;padding:12px 10px 12px 12px;display:flex;flex-direction:column}
+  #gauge h2{letter-spacing:.22em;margin-bottom:10px}
+  .gwrap{flex:1;display:flex;gap:6px;min-height:0}
+  .gbar{width:22px;display:flex;flex-direction:column-reverse;gap:1px}
+  .seg{flex:1;min-height:2px;border-radius:1px;background:rgba(125,142,163,.13);cursor:pointer;
+    transition:background .3s ease, transform .15s ease, box-shadow .2s ease}
+  .seg.st{background:color-mix(in srgb, var(--c) 32%, transparent)}
+  .seg.fa{background:var(--c)}
+  .seg:hover,.seg.hov{transform:scaleX(1.35);filter:brightness(1.35)}
+  .seg.sel{background:#fff!important;box-shadow:0 0 10px var(--cyan), 0 0 2px #fff;transform:scaleX(1.5)}
+  .gscale{position:relative;flex:1;font-family:'Rajdhani',sans-serif;font-size:10px;color:var(--dim);font-weight:600}
+  .gscale span{position:absolute;left:0;transform:translateY(50%);white-space:nowrap;letter-spacing:.04em}
+  .gscale span::before{content:"";display:inline-block;width:5px;height:1px;background:var(--dim);vertical-align:middle;margin-right:4px}
+
+  /* ---------- Commandes ---------- */
+  #controls{left:50%;bottom:18px;transform:translateX(-50%);width:min(1180px,calc(100vw - 36px));
+    display:flex;gap:22px;align-items:stretch;flex-wrap:wrap}
+  .grp{flex:1;min-width:190px}
+  .grp.wide{flex:1.25}
+  .grp h2{display:flex;align-items:center;gap:8px}
+  .grp h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--stroke2),transparent)}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  button{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:12px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--txt);background:rgba(65,216,255,.06);
+    border:1px solid var(--stroke);border-radius:8px;padding:8px 12px;cursor:pointer;
+    transition:background .22s ease, border-color .22s ease, color .22s ease, box-shadow .22s ease}
+  button:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 14px rgba(65,216,255,.25)}
+  button:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
+  button:active{transform:translateY(1px)}
+  button.active{background:rgba(65,216,255,.16);border-color:var(--cyan);color:var(--cyan)}
+  button.gold.active{background:rgba(216,178,92,.14);border-color:var(--gold);color:var(--gold);
+    box-shadow:0 0 14px rgba(216,178,92,.2)}
+  .sliderow{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .sliderow label{font-size:10px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;white-space:nowrap;min-width:64px}
+  .sliderow output{font-family:'Rajdhani',sans-serif;font-weight:600;color:var(--cyan);min-width:50px;text-align:right;
+    font-variant-numeric:tabular-nums}
+  input[type=range]{flex:1;min-width:60px;appearance:none;-webkit-appearance:none;height:3px;border-radius:2px;
+    background:linear-gradient(90deg,var(--cyan) var(--p,0%),rgba(65,216,255,.15) var(--p,0%));outline:none;cursor:pointer}
+  input[type=range]:focus-visible{box-shadow:0 0 0 3px rgba(65,216,255,.25)}
+  input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:13px;height:13px;
+    border-radius:50%;background:#fff;border:2px solid var(--cyan);box-shadow:0 0 8px rgba(65,216,255,.7)}
+  input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid var(--cyan)}
+
+  /* ---------- Étiquette 3D de l'étage sélectionné ---------- */
+  #tag{position:absolute;left:0;top:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .25s ease;
+    padding:7px 12px 7px 12px;border-left:2px solid var(--cyan);background:rgba(6,12,22,.72);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:0 8px 8px 0;white-space:nowrap}
+  #tag.on{opacity:1}
+  #tag::before{content:"";position:absolute;right:100%;top:50%;width:34px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--cyan))}
+  #tag::after{content:"";position:absolute;right:calc(100% + 32px);top:calc(50% - 3px);width:6px;height:6px;
+    border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  #tag b{display:block;font-family:'Rajdhani',sans-serif;font-size:16px;color:#fff;letter-spacing:.08em}
+  #tag span{display:block;font-size:10px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin-top:2px}
+
+  /* ---------- Toast ---------- */
+  #toast{position:absolute;left:50%;bottom:200px;transform:translate(-50%,10px);z-index:30;opacity:0;pointer-events:none;
+    transition:opacity .3s ease, transform .3s ease;padding:9px 18px;border-radius:20px;
+    background:rgba(8,14,25,.85);border:1px solid var(--stroke2);font-family:'Rajdhani',sans-serif;
+    font-weight:600;letter-spacing:.16em;text-transform:uppercase;font-size:12px;color:var(--cyan)}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- Aide ---------- */
+  #helpBack{position:fixed;inset:0;background:rgba(2,4,8,.55);z-index:40}
+  #help{left:50%;top:50%;transform:translate(-50%,-50%);z-index:41;width:min(720px,calc(100vw - 36px));
+    max-height:calc(100vh - 36px);overflow:auto;padding:22px 24px;-webkit-user-select:text;user-select:text}
+  #help h2{font-size:13px;margin-bottom:16px}
+  #help h3{font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:.24em;color:var(--gold);text-transform:uppercase;margin-bottom:8px}
+  .hcols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  #help ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--txt)}
+  #help li b{color:var(--cyan);font-weight:500}
+  kbd{display:inline-block;min-width:20px;padding:1px 6px;margin-right:6px;border-radius:4px;text-align:center;
+    border:1px solid var(--stroke2);background:rgba(65,216,255,.08);font-family:'Rajdhani',sans-serif;
+    font-weight:600;font-size:11px;color:#fff}
+  .disc{margin:18px 0 14px;font-size:10px;letter-spacing:.08em;color:var(--dim);line-height:1.6}
+
+  /* ---------- Barre de progression construction ---------- */
+  #progbar{position:absolute;top:0;left:0;height:2px;width:0%;z-index:6;
+    background:linear-gradient(90deg,var(--gold),var(--cyan));box-shadow:0 0 10px rgba(65,216,255,.8);
+    transition:width .15s linear}
+
+  /* ---------- Écran de chargement ---------- */
+  #loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:18px;
+    align-items:center;justify-content:center;z-index:50;transition:opacity .8s ease}
+  #loader.done{opacity:0;pointer-events:none}
+  #loader .t{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:34px;letter-spacing:.4em;color:#fff;padding-left:.4em}
+  #loader .t span{color:var(--cyan)}
+  #loader .s{font-size:10px;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+  #loader .bar{width:220px;height:2px;background:rgba(65,216,255,.15);overflow:hidden;border-radius:2px}
+  #loader .bar i{display:block;height:100%;width:40%;background:var(--cyan);
+    animation:scan 1.1s ease-in-out infinite alternate}
+  #loader .err{max-width:440px;text-align:center;font-size:12px;line-height:1.7;color:var(--red);letter-spacing:.04em}
+  @keyframes scan{from{transform:translateX(-60%)}to{transform:translateX(320%)}}
+
+  @media (max-width:1180px){
+    #gauge{display:none}
+  }
+  @media (max-width:900px){
+    #telemetry{display:none}
+    #hintChip{display:none}
+    #brand{min-width:0;padding:10px 12px}
+    #brand h1{font-size:22px}
+    #brand .meta{display:none}
+    #tools{left:auto;right:18px;transform:none}
+    #controls{gap:12px;max-height:46vh;overflow-y:auto;padding:12px}
+    .grp,.grp.wide{min-width:100%}
+    #toast{bottom:auto;top:110px}
+  }
+  @media (max-width:640px){
+    #brand .sub{font-size:8px;letter-spacing:.2em}
+    #tools{top:98px;left:18px;right:auto;padding:6px;gap:4px}
+    #tools button{padding:6px 8px;font-size:10px;letter-spacing:.1em}
+    #controls{max-height:40vh}
+    #toast{top:150px}
+    #tag{display:none}
+  }
+  @media (max-height:820px){
+    .trow.sec{display:none}
+    #telemetry{max-height:calc(100vh - 210px)}
+  }
+  @media (max-height:640px){
+    #gauge{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div id="progbar"></div>
+<div id="app"></div>
+
+<!-- ---------- Titre ---------- -->
+<header id="brand" class="panel">
+  <h1>JLV<span>&nbsp;TOWER</span></h1>
+  <div class="sub">Architectural Intelligence — JLV Labs</div>
+  <div class="rule"></div>
+  <div class="meta"><span>56 niveaux</span><span>225,60 m</span><span>36 × 36 m</span><span class="ver">V2</span></div>
+</header>
+
+<!-- ---------- Outils ---------- -->
+<nav id="tools" class="panel" aria-label="Outils">
+  <button id="btnShot" title="Capture PNG haute définition (P)">Capture</button>
+  <button id="btnFull" title="Plein écran (F)">Plein écran</button>
+  <button id="btnQ" class="active" title="Qualité de rendu : HD (ombres + bloom) / ÉCO (Q)" aria-pressed="true">HD</button>
+  <button id="btnHelp" title="Aide & raccourcis (H)" aria-haspopup="dialog">?</button>
+</nav>
+<div id="hintChip"><b>Double-clic</b> sur un étage pour l'inspecter · <b>H</b> aide &amp; raccourcis</div>
+
+<!-- ---------- Télémétrie ---------- -->
+<aside id="telemetry" class="panel" aria-label="Télémétrie">
+  <h2>Télémétrie</h2>
+  <div class="trow"><span class="k">Phase chantier</span><span class="v gold" id="tPhase">GROS ŒUVRE</span></div>
+  <div class="trow"><span class="k">Structure</span><span class="v cyan" id="tStruct">0 / 56</span></div>
+  <div class="trow"><span class="k">Façades posées</span><span class="v cyan" id="tFac">0 / 56</span></div>
+  <div class="trow"><span class="k">Hauteur atteinte</span><span class="v" id="tHeight">0,00 m</span></div>
+  <div class="trow sec"><span class="k">Hauteur toiture</span><span class="v">225,60 m</span></div>
+  <div class="trow sec"><span class="k">Point culminant</span><span class="v" id="tTop">—</span></div>
+  <div class="trow"><span class="k">Surface livrée</span><span class="v" id="tSurf">0 m²</span></div>
+  <div class="trow sec"><span class="k">Progression</span><span class="v cyan" id="tProg">0 %</span></div>
+  <div class="trow"><span class="k">Mode actif</span><span class="v" id="tMode">ARCHITECTURE</span></div>
+  <div class="trow"><span class="k">FPS · rendu</span><span class="v" id="tFps">—</span></div>
+
+  <div id="floorCard" hidden>
+    <h2>Étage sélectionné</h2>
+    <div class="fc-head"><span class="fc-num" id="fNum">N° 00</span><span class="fc-prog" id="fProg">—</span></div>
+    <div class="trow"><span class="k">Altitude plancher</span><span class="v gold" id="fAlt">—</span></div>
+    <div class="trow"><span class="k">Hauteur libre</span><span class="v" id="fClear">—</span></div>
+    <div class="trow"><span class="k">Surface utile</span><span class="v" id="fSurf">—</span></div>
+    <div class="trow"><span class="k">État</span><span class="v" id="fState">—</span></div>
+    <div class="btnrow fc-btns">
+      <button id="fDown" title="Étage inférieur (↓)" aria-label="Étage inférieur">▼</button>
+      <button id="fUp" title="Étage supérieur (↑)" aria-label="Étage supérieur">▲</button>
+      <button id="fFocus" title="Cadrer la caméra sur l'étage">Cadrer</button>
+      <button id="fClose" title="Désélectionner (Échap)" aria-label="Désélectionner">✕</button>
+    </div>
+  </div>
+</aside>
+
+<!-- ---------- Jauge des niveaux ---------- -->
+<aside id="gauge" class="panel" aria-label="Niveaux de la tour">
+  <h2>Niveaux</h2>
+  <div class="gwrap"><div class="gbar" id="gBar"></div><div class="gscale" id="gScale"></div></div>
+</aside>
+
+<!-- ---------- Commandes ---------- -->
+<footer id="controls" class="panel">
+
+  <section class="grp">
+    <h2>Construction</h2>
+    <div class="btnrow">
+      <button id="btnPlay" class="active">Pause</button>
+      <button id="btnReset">Réinitialiser</button>
+    </div>
+    <div class="sliderow">
+      <label for="rngSpeed">Vitesse</label>
+      <input id="rngSpeed" type="range" min="0.25" max="4" step="0.25" value="1">
+      <output id="outSpeed">×1,00</output>
+    </div>
+    <div class="sliderow">
+      <label for="rngProg">Chantier</label>
+      <input id="rngProg" type="range" min="0" max="59.5" step="0.01" value="0">
+      <output id="outProg">0 %</output>
+    </div>
+  </section>
+
+  <section class="grp">
+    <h2>Vue éclatée</h2>
+    <div class="btnrow">
+      <button id="btnExplode" class="gold" aria-pressed="false">Activer l'éclatement</button>
+    </div>
+    <div class="sliderow">
+      <label for="rngExplode">Amplitude</label>
+      <input id="rngExplode" type="range" min="0" max="4" step="0.05" value="0">
+      <output id="outExplode">0,00 m</output>
+    </div>
+  </section>
+
+  <section class="grp wide">
+    <h2>Visualisation</h2>
+    <div class="btnrow">
+      <button class="mode active" data-mode="arch" title="Architecture (1)">Architecture</button>
+      <button class="mode" data-mode="structure" title="Structure (2)">Structure</button>
+      <button class="mode" data-mode="core" title="Noyau central (3)">Noyau</button>
+      <button class="mode" data-mode="facade" title="Façades vitrées (4)">Façades</button>
+    </div>
+    <div class="btnrow" style="margin-top:8px">
+      <button id="btnDay" class="gold active" title="Jour (N)">Jour</button>
+      <button id="btnNight" class="gold" title="Nuit (N)">Nuit</button>
+    </div>
+  </section>
+
+  <section class="grp wide">
+    <h2>Caméra</h2>
+    <div class="btnrow">
+      <button class="view" data-view="home" title="Vue d'ensemble (C)">Ensemble</button>
+      <button class="view" data-view="street" title="Vue piéton, contre-plongée">Piéton</button>
+      <button class="view" data-view="top" title="Vue zénithale">Zénith</button>
+      <button class="view" data-view="crown" title="Couronnement">Sommet</button>
+    </div>
+    <div class="btnrow" style="margin-top:8px">
+      <button id="btnRotate" class="active" title="Rotation automatique (A)" aria-pressed="true">Rotation auto : ON</button>
+    </div>
+  </section>
+
+</footer>
+
+<div id="tag"><b id="tagNum"></b><span id="tagTxt"></span></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ---------- Aide ---------- -->
+<div id="helpBack" hidden></div>
+<div id="help" class="panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <h2 id="helpTitle">Aide &amp; raccourcis</h2>
+  <div class="hcols">
+    <div>
+      <h3>Souris / tactile</h3>
+      <ul>
+        <li><b>Clic gauche</b> glisser — orbite</li>
+        <li><b>Molette</b> / pincer — zoom</li>
+        <li><b>Clic droit</b> / deux doigts — translation</li>
+        <li><b>Double-clic</b> / double-tap — inspecter un étage</li>
+        <li><b>Jauge « Niveaux »</b> — sélection directe d'un étage</li>
+        <li><b>Curseur « Chantier »</b> — parcourir le phasage</li>
+      </ul>
+      <h3 style="margin-top:16px">Phasage simulé</h3>
+      <ul>
+        <li>Noyau coulé en avance (coffrage glissant, +2 niveaux)</li>
+        <li>Planchers puis poteaux, grue à tour sur le noyau</li>
+        <li>Façades posées avec 3 niveaux de décalage</li>
+        <li>Repli de la grue puis pose du couronnement</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Clavier</h3>
+      <ul>
+        <li><kbd>Espace</kbd>Lecture / pause</li>
+        <li><kbd>R</kbd>Réinitialiser le chantier</li>
+        <li><kbd>E</kbd>Vue éclatée</li>
+        <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>Modes de visualisation</li>
+        <li><kbd>N</kbd>Jour / nuit</li>
+        <li><kbd>A</kbd>Rotation automatique</li>
+        <li><kbd>C</kbd>Vue d'ensemble</li>
+        <li><kbd>↑</kbd><kbd>↓</kbd>Étage supérieur / inférieur</li>
+        <li><kbd>Échap</kbd>Désélectionner</li>
+        <li><kbd>P</kbd>Capture PNG</li>
+        <li><kbd>F</kbd>Plein écran</li>
+        <li><kbd>Q</kbd>Qualité HD / ÉCO</li>
+        <li><kbd>H</kbd>Cette aide</li>
+      </ul>
+    </div>
+  </div>
+  <p class="disc">JLV TOWER V2 · JLV LABS — Hypothèses architecturales fictives, non constitutives d'une étude de dimensionnement structurel. Programme, surfaces et phasage donnés à titre illustratif.</p>
+  <div class="btnrow"><button id="helpClose">Fermer</button></div>
+</div>
+
+<div id="loader">
+  <div class="t">JLV<span> TOWER</span></div>
+  <div class="s" id="loaderMsg">Initialisation de la scène WebGL</div>
+  <div class="bar"><i></i></div>
+  <div class="err" id="loaderErr" hidden></div>
+</div>
+
+<!-- Filet de sécurité : message clair si le moteur 3D ne démarre pas (CDN injoignable, WebGL absent…) -->
+<script>
+(function(){
+  function fail(msg){
+    if (window.__JLV_READY) return;
+    var e = document.getElementById('loaderErr');
+    var b = document.querySelector('#loader .bar');
+    if (!e) return;
+    e.textContent = msg; e.hidden = false;
+    if (b) b.style.display = 'none';
+  }
+  window.__JLV_FAIL = fail;
+  setTimeout(function(){
+    fail("Le moteur 3D n'a pas pu démarrer. Three.js est chargé depuis le CDN jsDelivr : vérifiez la connexion Internet puis rechargez la page.");
+  }, 20000);
+  window.addEventListener('error', function(ev){
+    if (!window.__JLV_READY && ev && ev.message) fail('Erreur au démarrage : ' + ev.message);
+  });
+})();
+</script>
+
+<!-- Three.js version fixée : 0.160.0 (CDN jsdelivr, ESM) -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =====================================================================
+   JLV TOWER — V2.0 · JLV LABS
+   Hypothèses architecturales fictives — non constitutives d'une étude
+   de dimensionnement structurel.
+
+   Correctifs majeurs vs V1 :
+   · Sélection par double-clic : la sphère englobante des InstancedMesh
+     était calculée une seule fois (tour vide) → le raycast échouait
+     toujours. Maillage de sélection dédié, sphère recalculée.
+   · Frustum culling des InstancedMesh basé sur cette même sphère périmée
+     → disparition de la tour en zoomant / orbitant. Corrigé.
+   · Mode Façades : bascule `transparent` sans `needsUpdate` → les
+     éléments « fantômes » restaient opaques. Corrigé.
+   · Noyau statique pleine hauteur dès t=0 → construit par segments,
+     suit le chantier et l'éclatement.
+   · Vue éclatée découplée des modes (plus d'état d'UI incohérent).
+   · Matériau doré partagé socle/couronnement → le liseré du socle
+     disparaissait en mode Structure. Matériaux séparés.
+   ===================================================================== */
+
+const $ = (id) => document.getElementById(id);
+const V3 = THREE.Vector3;
+const lerp = THREE.MathUtils.lerp;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const clamp01 = (v) => clamp(v, 0, 1);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const pad2 = (n) => String(n).padStart(2, '0');
+const fr0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const fr2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* ---------- Constantes du bâtiment ---------- */
+const FLOORS   = 56;                 // nombre d'étages
+const TOTAL_H  = 225.60;             // hauteur toiture (m)
+const FLOOR_H  = TOTAL_H / FLOORS;   // 4,0286 m par étage
+const FOOT     = 36;                 // emprise au sol 36 × 36 m
+const SLAB_T   = 0.45;               // épaisseur plancher béton armé
+const CLEAR_H  = FLOOR_H - SLAB_T;   // hauteur libre sous plafond
+const CORE_S   = 12;                 // noyau central 12 × 12 m
+const COL_S    = 0.7;                // poteaux périphériques
+const BAND_H   = 0.55;               // bandeau d'éclairage intérieur
+const BASE_R   = 4;                  // cadence de construction (étages/s à ×1)
+const CORE_LEAD  = 2;                // avance du noyau (coffrage glissant)
+const FACADE_LAG = 3;                // retard de pose des façades (étages)
+const CROWN_H  = 44;                 // hauteur du couronnement + mât
+
+/* ---------- Phasage (axe de temps T, en « étages ») ---------- */
+const T_CRANE_OUT = FLOORS + 1.5;          // repli de la grue
+const T_CROWN0    = FLOORS + 1.5;          // début du couronnement
+const T_CROWN1    = FLOORS + 3.5;          // fin du couronnement
+const T_END       = T_CROWN1;              // 59,5 — chantier livré
+
+const COL_COUNT  = 32;
+const SURF_UTILE = FOOT * FOOT - CORE_S * CORE_S - COL_COUNT * COL_S * COL_S; // ≈ 1 136 m²
+const PEAK_H     = TOTAL_H + SLAB_T + CROWN_H;
+
+/* ---------- Programme fonctionnel (fictif) ---------- */
+const PROGRAM = [
+  { a: 1,  b: 2,  key: 'lobby',  label: 'Hall & accueil',           hex: '#d8b25c' },
+  { a: 3,  b: 18, key: 'office', label: 'Bureaux — plateaux A',     hex: '#7cc4ff' },
+  { a: 19, b: 19, key: 'tech',   label: 'Technique & refuge',       hex: '#64748a' },
+  { a: 20, b: 36, key: 'office', label: 'Bureaux — plateaux B',     hex: '#7cc4ff' },
+  { a: 37, b: 37, key: 'tech',   label: 'Technique & refuge',       hex: '#64748a' },
+  { a: 38, b: 50, key: 'resi',   label: 'Résidences',               hex: '#ffb578' },
+  { a: 51, b: 53, key: 'hotel',  label: 'Hôtel — suites',           hex: '#f3d9a4' },
+  { a: 54, b: 54, key: 'sky',    label: 'Restaurant panoramique',   hex: '#41d8ff' },
+  { a: 55, b: 55, key: 'sky',    label: 'Observatoire',             hex: '#41d8ff' },
+  { a: 56, b: 56, key: 'tech',   label: 'Technique — couronnement', hex: '#64748a' },
+];
+const programOf = (i) => PROGRAM.find((p) => i + 1 >= p.a && i + 1 <= p.b);
+
+/* ---------- État global ---------- */
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state = {
+  T        : 0,          // 0 → T_END (flottant)
+  playing  : true,
+  speed    : 1,
+  explode  : 0,          // amplitude courante (m)
+  explodeTarget : 0,
+  mode     : 'arch',
+  night    : 0,          // 0 jour → 1 nuit (transitions fluides)
+  nightTarget : 0,
+  selected : -1,
+  hover    : -1,
+  autoRotate : !reduceMotion,
+  coreTop  : 0,
+  crownT   : 0,
+};
+
+/* ---------- Références DOM ---------- */
+const btnPlay = $('btnPlay'), btnReset = $('btnReset');
+const btnRotate = $('btnRotate');
+const btnExplode = $('btnExplode'), btnDay = $('btnDay'), btnNight = $('btnNight');
+const btnShot = $('btnShot'), btnFull = $('btnFull'), btnQ = $('btnQ'), btnHelp = $('btnHelp');
+const rngSpeed = $('rngSpeed'), rngExplode = $('rngExplode'), rngProg = $('rngProg');
+const outSpeed = $('outSpeed'), outProg = $('outProg'), outExplode = $('outExplode');
+const tPhase = $('tPhase'), tStruct = $('tStruct'), tFac = $('tFac'), tHeight = $('tHeight');
+const tTop = $('tTop'), tSurf = $('tSurf'), tProg = $('tProg'), tMode = $('tMode'), tFps = $('tFps');
+const floorCard = $('floorCard'), fNum = $('fNum'), fProg = $('fProg'), fAlt = $('fAlt');
+const fClear = $('fClear'), fSurf = $('fSurf'), fState = $('fState');
+const tagEl = $('tag'), tagNum = $('tagNum'), tagTxt = $('tagTxt');
+const toastEl = $('toast'), hintChip = $('hintChip');
+const helpEl = $('help'), helpBack = $('helpBack');
+const progbar = $('progbar');
+const gBar = $('gBar'), gScale = $('gScale');
+
+/* =====================================================================
+   RENDERER / SCÈNE / CAMÉRA
+   ===================================================================== */
+const app = $('app');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  window.__JLV_FAIL && window.__JLV_FAIL("WebGL n'est pas disponible sur ce navigateur ou cet appareil.");
+  throw err;
+}
+const Q = { hd: true };
+const pixelRatioFor = () => Math.min(window.devicePixelRatio || 1, Q.hd ? 1.75 : 1);
+renderer.setPixelRatio(pixelRatioFor());
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0c1b30, 400, 1600);
+
+/* Environnement PBR (reflets du verre et du métal) */
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 3400);
+camera.position.set(268, 190, 308);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 113, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 22;
+controls.maxDistance = 950;
+controls.maxPolarAngle = Math.PI * 0.75;   // autorise la contre-plongée (sol protégé ci-dessous)
+controls.autoRotate = state.autoRotate;
+controls.autoRotateSpeed = 0.55;
+controls.update();
+
+/* ---------- Post-traitement : bloom (mode HD) ---------- */
+const composer = new EffectComposer(renderer,
+  new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.45, 0.86);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight, pr = pixelRatioFor();
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h);
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+
+function renderFrame() {
+  if (Q.hd) composer.render();
+  else renderer.render(scene, camera);
+}
+
+/* =====================================================================
+   CIEL, ÉTOILES, LUNE (suivent la caméra)
+   ===================================================================== */
+const SUN_DIR  = new V3(230, 380, 170).normalize();
+const MOON_DIR = new V3(-0.55, 0.62, -0.56).normalize();
+const lightDir = SUN_DIR.clone();
+
+const skyGroup = new THREE.Group();
+scene.add(skyGroup);
+
+const skyU = {
+  uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uBot: { value: new THREE.Color() },
+  uSunDir: { value: SUN_DIR.clone() }, uSunCol: { value: new THREE.Color(1.0, 0.82, 0.55) }, uSunAmt: { value: 0.8 },
+  uMoonDir: { value: MOON_DIR.clone() }, uMoonAmt: { value: 0 },
+};
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(1500, 40, 20),
+  new THREE.ShaderMaterial({
+    uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: /* glsl */`
+      varying vec3 vDir;
+      void main(){
+        vDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 uTop, uHor, uBot, uSunDir, uSunCol, uMoonDir;
+      uniform float uSunAmt, uMoonAmt;
+      varying vec3 vDir;
+      void main(){
+        vec3 d = normalize(vDir);
+        float h = d.y;
+        vec3 col = h >= 0.0 ? mix(uHor, uTop, pow(h, 0.55)) : mix(uHor, uBot, pow(-h, 0.35));
+        float s = max(dot(d, uSunDir), 0.0);
+        col += uSunCol * (pow(s, 64.0) * 0.9 + pow(s, 6.0) * 0.10) * uSunAmt;
+        float m = max(dot(d, uMoonDir), 0.0);
+        col += vec3(0.45, 0.58, 0.85) * pow(m, 18.0) * 0.18 * uMoonAmt;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  })
+);
+sky.renderOrder = -10;
+sky.frustumCulled = false;
+skyGroup.add(sky);
+
+const starsMat = new THREE.PointsMaterial({ color: 0xcfe6ff, size: 1.6, sizeAttenuation: false,
+  transparent: true, opacity: 0, depthWrite: false, fog: false });
+{
+  const N = 1400, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const u = Math.random() * Math.PI * 2, v = 0.06 + Math.random() * 0.94;
+    const y = Math.pow(v, 0.7), r = Math.sqrt(1 - y * y);
+    pos[i * 3] = Math.cos(u) * r * 1400; pos[i * 3 + 1] = y * 1400; pos[i * 3 + 2] = Math.sin(u) * r * 1400;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const stars = new THREE.Points(g, starsMat);
+  stars.frustumCulled = false;
+  skyGroup.add(stars);
+}
+const moonMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.55, 1.42), fog: false, transparent: true, opacity: 0 });
+const moon = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 12), moonMat);
+moon.position.copy(MOON_DIR).multiplyScalar(1250);
+skyGroup.add(moon);
+
+/* ---------- Éclairage ---------- */
+const hemi = new THREE.HemisphereLight(0xc2d8ee, 0x262c33, 1.0);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffe6c4, 3.0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.6;
+scene.add(sun, sun.target);
+
+const crownHalo = new THREE.PointLight(0x41d8ff, 0, 260, 2);   // halo nocturne du couronnement
+scene.add(crownHalo);
+const podiumGlow = new THREE.PointLight(0xd8b25c, 0, 160, 2);  // accent doré du socle
+podiumGlow.position.set(0, 12, 46);
+scene.add(podiumGlow);
+const workLight = new THREE.PointLight(0xffb870, 0, 110, 2);   // projecteurs de chantier
+scene.add(workLight);
+
+/* =====================================================================
+   TEXTURES PROCÉDURALES (aucun fichier externe)
+   ===================================================================== */
+function makeWindowTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 256);
+  const cols = 8, rows = 22, mx = 8, my = 10;
+  const cw = (128 - 2 * mx) / cols, rh = (256 - 2 * my) / rows;
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    if (Math.random() > 0.42) continue;
+    const warm = Math.random() < 0.72;
+    g.globalAlpha = 0.45 + Math.random() * 0.55;
+    g.fillStyle = warm ? `hsl(${30 + Math.random() * 14},85%,${55 + Math.random() * 20}%)`
+                       : `hsl(${195 + Math.random() * 15},70%,${62 + Math.random() * 18}%)`;
+    g.fillRect(mx + k * cw + 2, my + r * rh + 3, cw - 4, rh - 6);
+  }
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function makeLatticeTexture(rx, ry) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = '#fff';
+  g.lineWidth = 8; g.strokeRect(0, 0, 64, 64);
+  g.lineWidth = 5; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 64); g.moveTo(64, 0); g.lineTo(0, 64); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  return t;
+}
+
+/* =====================================================================
+   GÉOMÉTRIES & MATÉRIAUX PARTAGÉS
+   ===================================================================== */
+const geoSlab   = new THREE.BoxGeometry(FOOT, SLAB_T, FOOT);
+const geoBand   = new THREE.BoxGeometry(FOOT - 3, BAND_H, FOOT - 3);
+const geoColumn = new THREE.BoxGeometry(COL_S, CLEAR_H, COL_S);
+const geoCore   = new THREE.BoxGeometry(CORE_S, FLOOR_H, CORE_S);
+/* Mur-rideau ouvert haut/bas : 4 faces planes (plus de plaques de verre horizontales) */
+const geoGlass = (() => {
+  const r = (FOOT / 2 + 0.15) * Math.SQRT2;
+  const g = new THREE.CylinderGeometry(r, r, CLEAR_H, 4, 1, true).toNonIndexed();
+  g.rotateY(Math.PI / 4);
+  g.computeVertexNormals();
+  return g;
+})();
+
+const matSlab  = new THREE.MeshStandardMaterial({ color: 0xbfc7d0, roughness: 0.82, metalness: 0.05 });
+const matCol   = new THREE.MeshStandardMaterial({ color: 0x8d97a3, roughness: 0.6,  metalness: 0.35 });
+const matCore  = new THREE.MeshStandardMaterial({ color: 0x67707c, roughness: 0.92, metalness: 0.05 });
+const matGlass = new THREE.MeshStandardMaterial({
+  color: 0x5fb4e6, roughness: 0.05, metalness: 0.7,
+  transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false
+});
+const matBand = new THREE.MeshBasicMaterial({ color: 0xffffff }); // éclairage intérieur (couleur par instance)
+const matPick = new THREE.MeshBasicMaterial({ visible: false });  // volume de sélection invisible
+
+/* =====================================================================
+   CONSTRUCTION DE LA TOUR — InstancedMesh (1 appel de rendu par système)
+   ===================================================================== */
+const tower = new THREE.Group();
+scene.add(tower);
+
+const slabIM  = new THREE.InstancedMesh(geoSlab,  matSlab,  FLOORS + 1);   // +1 : dalle de toiture
+const glassIM = new THREE.InstancedMesh(geoGlass, matGlass, FLOORS);
+const bandIM  = new THREE.InstancedMesh(geoBand,  matBand,  FLOORS);
+const coreIM  = new THREE.InstancedMesh(geoCore,  matCore,  FLOORS);
+const pickIM  = new THREE.InstancedMesh(new THREE.BoxGeometry(FOOT + 0.4, FLOOR_H, FOOT + 0.4), matPick, FLOORS);
+
+/* Poteaux périphériques : 32 par étage, trame régulière de 4,25 m */
+const COLS = [];
+for (let k = 0; k < 9; k++) { const x = -17 + k * 4.25; COLS.push([x, -17], [x, 17]); }
+for (let k = 1; k < 8; k++) { const z = -17 + k * 4.25; COLS.push([-17, z], [17, z]); }
+const colIM = new THREE.InstancedMesh(geoColumn, matCol, FLOORS * COLS.length);
+
+slabIM.castShadow = slabIM.receiveShadow = true;
+colIM.castShadow = true;
+coreIM.castShadow = coreIM.receiveShadow = true;
+for (const im of [slabIM, glassIM, bandIM, coreIM, colIM, pickIM]) {
+  im.frustumCulled = false;                          // V1 : culling sur sphère périmée → tour invisible
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+}
+tower.add(coreIM, slabIM, colIM, glassIM, bandIM, pickIM);
+
+/* Éclairage intérieur différencié selon le programme de chaque niveau */
+const bandBase = [], lit = [];
+const DARK = new THREE.Color().setScalar(0.7);   // niveau « éteint » : neutre le jour, sombre la nuit (cf. applyDayNight)
+{
+  const c = new THREE.Color();
+  for (let i = 0; i < FLOORS; i++) {
+    const k = programOf(i).key, r = Math.random();
+    switch (k) {
+      case 'lobby':  c.setHSL(0.11, 0.75, 0.62); break;
+      case 'office': c.setHSL(0.56 + r * 0.03, 0.35, 0.76 + r * 0.12); break;
+      case 'tech':   c.setHSL(0.53, 0.65, 0.16); break;
+      case 'resi':   c.setHSL(0.07 + r * 0.035, 0.72, 0.58 + r * 0.16); break;
+      case 'hotel':  c.setHSL(0.10, 0.62, 0.68); break;
+      default:       c.setHSL(0.53, 0.9, 0.58);
+    }
+    bandBase.push(c.clone());
+    lit.push((k === 'office' || k === 'resi' || k === 'hotel') ? Math.random() > 0.14 : true);
+    bandIM.setColorAt(i, lit[i] ? bandBase[i] : DARK);
+  }
+  bandIM.instanceColor.needsUpdate = true;
+}
+
+/* ---------- Couronnement architectural ---------- */
+const crown = new THREE.Group();
+const matCrownMetal = new THREE.MeshStandardMaterial({ color: 0x2a3340, roughness: 0.3, metalness: 0.9 });
+const matCrownGlow  = new THREE.MeshStandardMaterial({ color: 0x0a2530, emissive: 0x41d8ff, emissiveIntensity: 0.8, roughness: 0.4, metalness: 0.6 });
+const matCrownGold  = new THREE.MeshStandardMaterial({ color: 0x3a2f18, emissive: 0xd8b25c, emissiveIntensity: 0.8, roughness: 0.35, metalness: 0.8 });
+const CROWN_LINE    = new THREE.Color(0.25, 1.1, 1.6);
+const matCrownLine  = new THREE.LineBasicMaterial({ color: CROWN_LINE.clone(), transparent: true });
+const matRed        = new THREE.MeshBasicMaterial({ color: 0xff2a1a });   // feux d'obstacle aérien (partagés)
+
+const geoFrustum = (() => {
+  const g = new THREE.CylinderGeometry(7.5, 20, 14, 4, 1).toNonIndexed();
+  g.rotateY(Math.PI / 4); g.translate(0, 7, 0); g.computeVertexNormals();
+  return g;
+})();
+const frustum = new THREE.Mesh(geoFrustum, matCrownMetal);
+frustum.castShadow = true;
+const frustumEdges = new THREE.LineSegments(new THREE.EdgesGeometry(geoFrustum, 20), matCrownLine);
+const ring1 = new THREE.Mesh(new THREE.TorusGeometry(18.2, 0.3, 10, 72), matCrownGlow);
+ring1.rotation.x = Math.PI / 2; ring1.position.y = 2.5;
+const ring2 = new THREE.Mesh(new THREE.TorusGeometry(12.0, 0.24, 10, 64), matCrownGlow);
+ring2.rotation.x = Math.PI / 2; ring2.position.y = 10;
+const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.9, 28, 10), matCrownMetal);
+mast.position.y = 14 + 14; mast.castShadow = true;
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 12), matCrownGold);
+beacon.position.y = 42.4;
+const crownRed = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8), matRed);
+crownRed.position.y = 43.6;
+crown.add(frustum, frustumEdges, ring1, ring2, mast, beacon, crownRed);
+crown.visible = false;
+tower.add(crown);
+
+/* ---------- Grue à tour (montée sur le noyau) ---------- */
+const crane = new THREE.Group();
+const matCraneSolid = new THREE.MeshStandardMaterial({ color: 0xd9a338, metalness: 0.5, roughness: 0.45 });
+const latticeOpts = { color: 0xd9a338, metalness: 0.5, roughness: 0.5, alphaTest: 0.5, side: THREE.DoubleSide };
+const matCraneMast = new THREE.MeshStandardMaterial({ ...latticeOpts, alphaMap: makeLatticeTexture(1, 12) });
+const matCraneJib  = new THREE.MeshStandardMaterial({ ...latticeOpts, alphaMap: makeLatticeTexture(24, 1) });
+const matCounter   = new THREE.MeshStandardMaterial({ color: 0x6b717a, roughness: 0.9 });
+const matCab       = new THREE.MeshStandardMaterial({ color: 0x1d2a36, metalness: 0.6, roughness: 0.2, emissive: 0x41d8ff, emissiveIntensity: 0 });
+const matSteel     = new THREE.MeshStandardMaterial({ color: 0x7f8a96, metalness: 0.7, roughness: 0.4 });
+const MAST_H = 30;
+const craneMast = new THREE.Mesh(new THREE.BoxGeometry(2.4, MAST_H, 2.4), matCraneMast);
+craneMast.position.y = MAST_H / 2;
+const slew = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 3.4), matCraneSolid);
+slew.position.y = MAST_H + 0.6;
+const craneHead = new THREE.Group();
+craneHead.position.y = MAST_H + 1.2;
+const jib = new THREE.Mesh(new THREE.BoxGeometry(46, 1.8, 1.8), matCraneJib);
+jib.position.set(24, 0.9, 0);
+const cjib = new THREE.Mesh(new THREE.BoxGeometry(15, 1.0, 2.2), matCraneSolid);
+cjib.position.set(-7.5, 0.5, 0);
+const cweight = new THREE.Mesh(new THREE.BoxGeometry(3, 3.6, 2.6), matCounter);
+cweight.position.set(-13, -1.0, 0);
+const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), matCab);
+cab.position.set(1.0, -0.4, 2.6);
+const apex = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 1.4, 8, 4), matCraneSolid);
+apex.position.y = 5;
+const ties = new THREE.LineSegments(
+  new THREE.BufferGeometry().setFromPoints([new V3(0, 9, 0), new V3(32, 1.8, 0), new V3(0, 9, 0), new V3(-15, 1.0, 0)]),
+  new THREE.LineBasicMaterial({ color: 0x9aa3ad })
+);
+const trolley = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.5, 2.0), matCraneSolid);
+const cable = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1, 0.08), matSteel);
+const load = new THREE.Mesh(new THREE.BoxGeometry(9, 0.7, 0.7), matSteel);
+const jibRed = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), matRed);
+jibRed.position.set(47, 2.0, 0);
+const apexRed = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), matRed);
+apexRed.position.set(0, 9.3, 0);
+craneHead.add(jib, cjib, cweight, cab, apex, ties, trolley, cable, load, jibRed, apexRed);
+crane.add(craneMast, slew, craneHead);
+crane.traverse((o) => { if (o.isMesh && o !== jibRed && o !== apexRed) o.castShadow = true; });
+crane.visible = false;
+tower.add(crane);
+
+/* ---------- Front de construction (liseré doré pulsant) ---------- */
+const frontMat = new THREE.LineBasicMaterial({ color: new THREE.Color(2.0, 1.45, 0.55), transparent: true });
+const front = new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints([new V3(-18.6, 0, -18.6), new V3(18.6, 0, -18.6), new V3(18.6, 0, 18.6), new V3(-18.6, 0, 18.6)]),
+  frontMat
+);
+front.visible = false;
+tower.add(front);
+
+/* =====================================================================
+   ENVIRONNEMENT : socle architectural + ville simplifiée
+   ===================================================================== */
+const env = new THREE.Group();
+scene.add(env);
+
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(2400, 64),
+  new THREE.MeshStandardMaterial({ color: 0x161c25, roughness: 0.95, metalness: 0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+env.add(ground);
+
+const grid = new THREE.GridHelper(640, 64, 0x1d2c3f, 0x101a28);
+grid.position.y = 0.02;
+grid.material.transparent = true; grid.material.opacity = 0.3; grid.material.depthWrite = false;
+env.add(grid);
+
+const siteRing = new THREE.Mesh(
+  new THREE.RingGeometry(56, 56.4, 128),
+  new THREE.MeshBasicMaterial({ color: 0x41d8ff, transparent: true, opacity: 0.35, depthWrite: false })
+);
+siteRing.rotation.x = -Math.PI / 2; siteRing.position.y = 0.06;
+env.add(siteRing);
+
+/* Socle architectural (podium sur deux niveaux + liseré doré dédié) */
+const matPodium = new THREE.MeshStandardMaterial({ color: 0x3a414d, roughness: 0.6, metalness: 0.3 });
+const matTrim   = new THREE.MeshStandardMaterial({ color: 0x3a2f18, emissive: 0xd8b25c, emissiveIntensity: 0.5, roughness: 0.35, metalness: 0.8 });
+const pod1 = new THREE.Mesh(new THREE.BoxGeometry(72, 3, 72), matPodium);
+pod1.position.y = 1.5; pod1.castShadow = pod1.receiveShadow = true;
+const pod2 = new THREE.Mesh(new THREE.BoxGeometry(58, 3, 58), matPodium);
+pod2.position.y = 4.5; pod2.castShadow = pod2.receiveShadow = true;
+const trim = new THREE.Mesh(new THREE.BoxGeometry(58.4, 0.18, 58.4), matTrim);
+trim.position.y = 6.05;
+const trim2 = new THREE.Mesh(new THREE.BoxGeometry(72.4, 0.14, 72.4), matTrim);
+trim2.position.y = 3.02;
+env.add(pod1, pod2, trim, trim2);
+
+/* Ville simplifiée — InstancedMesh, fenêtres éclairées la nuit (emissiveMap) */
+const CITY_MAX = 90;
+const cityGeo = new THREE.BoxGeometry(1, 1, 1);
+{ // toitures : UV ramenées sur la marge sombre de la texture
+  const uv = cityGeo.attributes.uv;
+  for (let v = 8; v < 16; v++) uv.setXY(v, 0.02, 0.02);
+  uv.needsUpdate = true;
+}
+const matCity = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.2,
+  emissive: 0xffffff, emissiveMap: makeWindowTexture(), emissiveIntensity: 0 });
+const cityIM = new THREE.InstancedMesh(cityGeo, matCity, CITY_MAX);
+cityIM.castShadow = cityIM.receiveShadow = true;
+{
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), p = new V3(), c = new THREE.Color();
+  const placed = [];
+  const streetAz = Math.atan2(118, 100);       // couloir dégagé pour la vue piéton
+  let n = 0, guard = 0;
+  while (n < CITY_MAX && guard++ < 5000) {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = 95 + Math.pow(Math.random(), 0.8) * 260;
+    const dAz = Math.abs(((ang - streetAz + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+    if (dAz < 0.3 && rad < 270) continue;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    const w = 12 + Math.random() * 18, d = 12 + Math.random() * 18;
+    const r = Math.max(w, d) * 0.62;
+    if (placed.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r + 4)) continue;
+    placed.push({ x, z, r });
+    const far = (rad - 95) / 260;
+    const h = 10 + Math.pow(Math.random(), 1.6) * (40 + far * 90);
+    m.compose(p.set(x, h / 2, z), q, s.set(w, h, d));
+    cityIM.setMatrixAt(n, m);
+    c.setHSL(0.59 + Math.random() * 0.04, 0.16, 0.075 + Math.random() * 0.08);
+    cityIM.setColorAt(n, c);
+    n++;
+  }
+  cityIM.count = n;
+  cityIM.instanceMatrix.needsUpdate = true;
+  if (cityIM.instanceColor) cityIM.instanceColor.needsUpdate = true;
+}
+env.add(cityIM);
+
+/* ---------- Surbrillance : sélection + survol ---------- */
+const selGroup = new THREE.Group();
+const selEdges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(FOOT + 1.6, FLOOR_H + 0.7, FOOT + 1.6)),
+  new THREE.LineBasicMaterial({ color: new THREE.Color(0.4, 1.4, 2.0), transparent: true, opacity: 0.95 })
+);
+const selFill = new THREE.Mesh(
+  new THREE.BoxGeometry(FOOT + 1.4, FLOOR_H + 0.5, FOOT + 1.4),
+  new THREE.MeshBasicMaterial({ color: 0x41d8ff, transparent: true, opacity: 0.10, depthWrite: false })
+);
+selGroup.add(selEdges, selFill);
+selGroup.visible = false;
+tower.add(selGroup);
+
+const hovEdges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(FOOT + 1.2, FLOOR_H + 0.4, FOOT + 1.2)),
+  new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })
+);
+hovEdges.visible = false;
+tower.add(hovEdges);
+
+/* =====================================================================
+   MISE À JOUR DES TRANSFORMATIONS (phasage + éclatement)
+   Recalcul uniquement quand T ou l'éclatement changent.
+   ===================================================================== */
+const _m = new THREE.Matrix4(), _p = new V3(), _q = new THREE.Quaternion(), _s = new V3();
+const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
+const _v = new V3(), _v2 = new V3();
+
+function setIM(im, idx, x, y, z, sx, sy, sz) {
+  _p.set(x, y, z); _s.set(sx, sy, sz);
+  _m.compose(_p, _q, _s);
+  im.setMatrixAt(idx, _m);
+}
+
+const towerCache = { T: -1, sep: -1 };
+function updateTower(force) {
+  const T = state.T, sep = state.explode;
+  if (!force && T === towerCache.T && sep === towerCache.sep) return;
+  towerCache.T = T; towerCache.sep = sep;
+
+  const P  = FLOOR_H + sep;                                   // pas vertical (éclatement inclus)
+  const tS = Math.min(T, FLOORS);                             // avancement structure
+  const tF = clamp(T - FACADE_LAG, 0, FLOORS);                // avancement façades
+  const tC = Math.min(tS + CORE_LEAD * clamp01(T / 1.5), FLOORS); // noyau en avance
+  const nCol = COLS.length;
+  let picks = 0;
+
+  for (let i = 0; i < FLOORS; i++) {
+    const y0 = i * P;
+
+    /* Noyau : segment par niveau, coulé en avance */
+    const sc = clamp01(tC - i);
+    if (sc > 0.001) setIM(coreIM, i, 0, y0 + FLOOR_H * sc / 2, 0, 1, sc, 1);
+    else coreIM.setMatrixAt(i, ZERO_M);
+
+    /* Plancher : se déploie depuis le noyau vers les rives */
+    const rs = tS - i;
+    if (rs > 0.001) {
+      const k = lerp(CORE_S / FOOT, 1, easeOut(clamp01(rs / 0.35)));
+      setIM(slabIM, i, 0, y0 + SLAB_T / 2, 0, k, 1, k);
+    } else slabIM.setMatrixAt(i, ZERO_M);
+
+    /* Poteaux : s'élèvent une fois la dalle coulée */
+    const sp = clamp01((rs - 0.2) / 0.8);
+    for (let c = 0; c < nCol; c++) {
+      if (sp > 0.001) setIM(colIM, i * nCol + c, COLS[c][0], y0 + SLAB_T + CLEAR_H * sp / 2, COLS[c][1], 1, sp, 1);
+      else colIM.setMatrixAt(i * nCol + c, ZERO_M);
+    }
+
+    /* Mur-rideau : posé avec un décalage de FACADE_LAG niveaux */
+    const sg = clamp01(tF - i);
+    if (sg > 0.001) setIM(glassIM, i, 0, y0 + SLAB_T + CLEAR_H * sg / 2, 0, 1, sg, 1);
+    else glassIM.setMatrixAt(i, ZERO_M);
+
+    /* Éclairage intérieur : allumé quand le niveau est clos */
+    if (sg > 0.92) setIM(bandIM, i, 0, y0 + FLOOR_H - BAND_H / 2 - 0.04, 0, 1, 1, 1);
+    else bandIM.setMatrixAt(i, ZERO_M);
+
+    /* Volume de sélection (instances contiguës depuis le niveau 0) */
+    if (rs > 0.05) { setIM(pickIM, picks, 0, y0 + FLOOR_H / 2, 0, 1, 1, 1); picks++; }
+  }
+
+  /* Dalle de toiture */
+  const rr = T - FLOORS;
+  if (rr > 0.001) {
+    const k = lerp(CORE_S / FOOT, 1, easeOut(clamp01(rr / 0.35)));
+    setIM(slabIM, FLOORS, 0, FLOORS * P + SLAB_T / 2, 0, k, 1, k);
+  } else slabIM.setMatrixAt(FLOORS, ZERO_M);
+
+  pickIM.count = picks;
+  for (const im of [slabIM, glassIM, bandIM, colIM, coreIM, pickIM]) im.instanceMatrix.needsUpdate = true;
+  pickIM.computeBoundingSphere();     // indispensable au raycast (bug V1)
+
+  /* Sommet du noyau (support de la grue) */
+  const kC = Math.floor(tC), fC = tC - kC;
+  state.coreTop = kC >= FLOORS ? FLOORS * P - sep : kC * P + fC * FLOOR_H;
+
+  /* Grue : apparaît au démarrage, se replie une fois la structure achevée */
+  const craneS = T < 0.02 ? 0 : (T <= FLOORS ? easeOut(clamp01(T / 0.6)) : 1 - easeOut(clamp01((T - FLOORS) / (T_CRANE_OUT - FLOORS))));
+  crane.visible = craneS > 0.002;
+  crane.position.y = state.coreTop;
+  crane.scale.setScalar(Math.max(craneS, 0.0001));
+
+  /* Couronnement : posé après le repli de la grue, suit l'éclatement */
+  const cr = easeOut(clamp01((T - T_CROWN0) / (T_CROWN1 - T_CROWN0)));
+  state.crownT = cr;
+  crown.position.y = FLOORS * P + SLAB_T;
+  crown.scale.set(1, Math.max(cr, 0.0001), 1);
+
+  /* Front de construction */
+  front.visible = T > 0.02 && T < FLOORS;
+  front.position.y = Math.floor(tS) * P + SLAB_T + 0.08;
+}
+
+/* =====================================================================
+   MODES DE VISUALISATION (transitions fluides par lerp d'opacités)
+   ===================================================================== */
+const FADES = {
+  slab : { cur: 1,    mats: [matSlab],  objs: [slabIM] },
+  col  : { cur: 1,    mats: [matCol],   objs: [colIM] },
+  core : { cur: 1,    mats: [matCore],  objs: [coreIM] },
+  glass: { cur: 0.34, mats: [matGlass], objs: [], alwaysT: true },
+  band : { cur: 1,    mats: [matBand],  objs: [] },
+  crown: { cur: 1,    mats: [matCrownMetal, matCrownGlow, matCrownGold, matCrownLine], objs: [frustum, mast] },
+};
+const MODES = {
+  arch      : { slab: 1,    col: 1,    core: 1,    glass: 0.34, band: 1, crown: 1,    label: 'ARCHITECTURE' },
+  structure : { slab: 1,    col: 1,    core: 1,    glass: 0,    band: 0, crown: 0,    label: 'STRUCTURE' },
+  core      : { slab: 0.07, col: 0,    core: 1,    glass: 0,    band: 0, crown: 0,    label: 'NOYAU CENTRAL' },
+  facade    : { slab: 0.12, col: 0.12, core: 0.1,  glass: 0.6,  band: 1, crown: 0.35, label: 'FAÇADES VITRÉES' },
+};
+
+/* Bascule opaque ↔ transparent : needsUpdate obligatoire (define OPAQUE du shader) */
+function applyFade(mat, o, alwaysT) {
+  const wantT = alwaysT || o < 0.999;
+  if (mat.transparent !== wantT) { mat.transparent = wantT; mat.needsUpdate = true; }
+  mat.opacity = o;
+  if (!alwaysT) mat.depthWrite = o > 0.5;
+  mat.visible = o > 0.004;
+}
+function updateFades(dt, force) {
+  const k = 1 - Math.exp(-dt * 6);
+  const M = MODES[state.mode];
+  for (const key in FADES) {
+    const f = FADES[key], target = M[key];
+    if (!force && f.cur === target) continue;
+    f.cur += (target - f.cur) * k;
+    if (Math.abs(target - f.cur) < 0.003) f.cur = target;
+    for (const m of f.mats) applyFade(m, f.cur, f.alwaysT);
+    for (const o of f.objs) o.castShadow = f.cur > 0.5;
+  }
+  crown.visible = state.crownT > 0.001 && FADES.crown.cur > 0.01;
+}
+
+/* ---------- Jour / Nuit ---------- */
+const C = (h) => new THREE.Color(h);
+const DAY = {
+  top: C(0x24507f), hor: C(0x8ea8c1), bot: C(0x1c232c), fogNear: 420, fogFar: 1700,
+  hemiSky: C(0xc2d8ee), hemiGround: C(0x262c33), hemiI: 0.7, sunCol: C(0xffe6c4), sunI: 2.6,
+  band: 0.3, env: 1.0, glow: 0.8, trim: 0.5, gold: 0.8, bloom: 0.18, city: 0, grid: 0.22, exp: 1.0
+};
+const NIGHT = {
+  top: C(0x02040b), hor: C(0x0c1b30), bot: C(0x020309), fogNear: 260, fogFar: 1150,
+  hemiSky: C(0x1b2b46), hemiGround: C(0x05070c), hemiI: 0.28, sunCol: C(0x8eaeff), sunI: 0.45,
+  band: 1.3, env: 0.22, glow: 2.4, trim: 1.6, gold: 2.0, bloom: 0.55, city: 1.4, grid: 0.38, exp: 1.04
+};
+const ENV_MATS = [[matSlab, 0.5], [matCol, 0.7], [matCore, 0.35], [matGlass, 1.5], [matCrownMetal, 1.0],
+  [matPodium, 0.6], [matCity, 0.5], [matCraneSolid, 0.6], [matCraneMast, 0.6], [matCraneJib, 0.6], [matSteel, 0.8]];
+
+let lastNight = -1;
+function applyDayNight(force) {
+  const t = state.night;
+  if (!force && t === lastNight) return;
+  lastNight = t;
+  skyU.uTop.value.copy(DAY.top).lerp(NIGHT.top, t);
+  skyU.uHor.value.copy(DAY.hor).lerp(NIGHT.hor, t);
+  skyU.uBot.value.copy(DAY.bot).lerp(NIGHT.bot, t);
+  skyU.uSunAmt.value = (1 - t) * 0.8;
+  skyU.uMoonAmt.value = t;
+  scene.fog.color.copy(skyU.uHor.value);
+  scene.fog.near = lerp(DAY.fogNear, NIGHT.fogNear, t);
+  scene.fog.far  = lerp(DAY.fogFar,  NIGHT.fogFar,  t);
+  hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, t);
+  hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, t);
+  hemi.intensity = lerp(DAY.hemiI, NIGHT.hemiI, t);
+  sun.color.copy(DAY.sunCol).lerp(NIGHT.sunCol, t);
+  sun.intensity = lerp(DAY.sunI, NIGHT.sunI, t);
+  lightDir.copy(SUN_DIR).lerp(MOON_DIR, t).normalize();
+  matBand.color.setScalar(lerp(DAY.band, NIGHT.band, t));
+  const dk = lerp(0.7, 0.03, Math.min(t * 1.6, 1));
+  if (force || Math.abs(dk - DARK.r) > 0.01 || t === 0 || t === 1) { DARK.setScalar(dk); refreshUnlit(); }
+  const e = lerp(DAY.env, NIGHT.env, t);
+  for (const [m, base] of ENV_MATS) m.envMapIntensity = base * e;
+  matCrownGlow.emissiveIntensity = lerp(DAY.glow, NIGHT.glow, t);
+  matCrownGold.emissiveIntensity = lerp(DAY.gold, NIGHT.gold, t);
+  matCrownLine.color.copy(CROWN_LINE).multiplyScalar(lerp(0.6, 1.6, t));
+  matTrim.emissiveIntensity = lerp(DAY.trim, NIGHT.trim, t);
+  matCity.emissiveIntensity = lerp(DAY.city, NIGHT.city, t);
+  matCab.emissiveIntensity = t * 1.2;
+  bloom.strength = lerp(DAY.bloom, NIGHT.bloom, t);
+  starsMat.opacity = t * 0.9;  starsMat.visible = t > 0.01;
+  moonMat.opacity = t;         moon.visible = t > 0.01;
+  grid.material.opacity = lerp(DAY.grid, NIGHT.grid, t);
+  siteRing.material.opacity = lerp(0.25, 0.6, t);
+  podiumGlow.intensity = 420 * t;
+  renderer.toneMappingExposure = lerp(DAY.exp, NIGHT.exp, t);
+}
+
+/* Soleil + ombres : le cadrage d'ombre suit la hauteur visible de la tour */
+function updateSun() {
+  const H = Math.max(state.coreTop + (crane.visible ? 40 : 0), (FLOORS * (FLOOR_H + state.explode) + CROWN_H) * (state.crownT > 0 ? 1 : 0), 40);
+  sun.target.position.set(0, H * 0.45, 0);
+  sun.position.copy(lightDir).multiplyScalar(700).add(sun.target.position);
+  const ext = H * 0.5 + 70, cam = sun.shadow.camera;
+  const lat = Math.max(ext, 260);
+  if (cam.top !== ext || cam.right !== lat) {
+    cam.left = -lat; cam.right = lat; cam.top = ext; cam.bottom = -ext;
+    cam.near = 10; cam.far = 1600;
+    cam.updateProjectionMatrix();
+  }
+}
+
+/* Vie nocturne : quelques niveaux s'allument / s'éteignent */
+let flickT = 0;
+function updateFlicker(dt) {
+  if (state.night < 0.3) return;
+  flickT += dt;
+  if (flickT < 0.35) return;
+  flickT = 0;
+  const i = Math.floor(Math.random() * FLOORS), k = programOf(i).key;
+  if (k !== 'office' && k !== 'resi' && k !== 'hotel') return;
+  lit[i] = lit[i] ? Math.random() < 0.6 : true;
+  bandIM.setColorAt(i, lit[i] ? bandBase[i] : DARK);
+  bandIM.instanceColor.needsUpdate = true;
+}
+function refreshUnlit() {
+  for (let i = 0; i < FLOORS; i++) if (!lit[i]) bandIM.setColorAt(i, DARK);
+  bandIM.instanceColor.needsUpdate = true;
+}
+
+/* =====================================================================
+   CAMÉRA : vues prédéfinies & transitions fluides
+   ===================================================================== */
+const HOME_DIR = new V3(0.63, 0.25, 0.72).normalize();
+function getView(name) {
+  const P = FLOOR_H + state.explodeTarget;
+  const H = FLOORS * P + CROWN_H;
+  switch (name) {
+    case 'street': return { pos: new V3(100, 2.2, 118), tgt: new V3(0, Math.min(H * 0.4, 130), 0) };
+    case 'top':    return { pos: new V3(0, H + 380, 1), tgt: new V3(0, H * 0.3, 0) };
+    case 'crown': { const y = FLOORS * P + 14; return { pos: new V3(78, y + 24, 92), tgt: new V3(0, y, 0) }; }
+    default: { const tgt = new V3(0, H * 0.42, 0); return { pos: tgt.clone().addScaledVector(HOME_DIR, H * 1.25 + 30), tgt }; }
+  }
+}
+
+const tw = { on: false, t: 0, dur: 1.6, q0: new V3(), q1: new V3(), s0: new THREE.Spherical(), s1: new THREE.Spherical() };
+const _sph = new THREE.Spherical();
+function flyTo(pos, tgt, dur = 1.6) {
+  if (reduceMotion) dur = 0.01;
+  tw.q0.copy(controls.target); tw.q1.copy(tgt);
+  tw.s0.setFromVector3(_v.copy(camera.position).sub(controls.target));
+  tw.s1.setFromVector3(_v.copy(pos).sub(tgt));
+  let d = tw.s1.theta - tw.s0.theta;                 // chemin angulaire le plus court
+  d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  tw.s1.theta = tw.s0.theta + d;
+  tw.t = 0; tw.dur = dur; tw.on = true;
+}
+function flyView(name) { const v = getView(name); flyTo(v.pos, v.tgt); }
+function updateTween(dt) {
+  if (!tw.on) return;
+  tw.t = Math.min(tw.t + dt / tw.dur, 1);
+  const e = easeInOut(tw.t);
+  controls.target.lerpVectors(tw.q0, tw.q1, e);
+  _sph.radius = Math.exp(lerp(Math.log(tw.s0.radius), Math.log(tw.s1.radius), e));
+  _sph.phi = lerp(tw.s0.phi, tw.s1.phi, e);
+  _sph.theta = lerp(tw.s0.theta, tw.s1.theta, e);
+  camera.position.setFromSpherical(_sph).add(controls.target);
+  if (tw.t >= 1) tw.on = false;
+}
+controls.addEventListener('start', () => { tw.on = false; hideHint(); });
+
+function floorCenterY(i, sep = state.explode) { return i * (FLOOR_H + sep) + FLOOR_H / 2; }
+function focusFloor(i, dur = 1.3) {
+  const s = new THREE.Spherical().setFromVector3(_v.copy(camera.position).sub(controls.target));
+  s.radius = clamp(s.radius, 70, 150);
+  s.phi = clamp(s.phi, 0.95, 1.42);
+  const tgt = new V3(0, floorCenterY(i, state.explodeTarget), 0);
+  const pos = new V3().setFromSpherical(s).add(tgt);
+  pos.y = Math.max(pos.y, 2);
+  flyTo(pos, tgt, dur);
+}
+
+/* =====================================================================
+   SÉLECTION PAR RAYCASTING (double-clic / double-tap) + SURVOL
+   ===================================================================== */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+function pickFloorAt(cx, cy) {
+  if (pickIM.count === 0) return -1;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObject(pickIM, false);
+  return hits.length ? hits[0].instanceId : -1;
+}
+
+const canvas = renderer.domElement;
+function handlePick(cx, cy) {
+  const f = pickFloorAt(cx, cy);
+  if (f >= 0) {
+    selectFloor(f);
+    setAutoRotate(false);          // stabilise l'inspection
+    focusFloor(f);
+  } else selectFloor(-1);
+}
+canvas.addEventListener('dblclick', (e) => handlePick(e.clientX, e.clientY));
+
+/* Double-tap tactile + survol */
+const ptr = { x: 0, y: 0, dirty: false, down: false, last: 0, dx: 0, dy: 0 };
+let lastTap = { t: 0, x: 0, y: 0 };
+canvas.addEventListener('pointerdown', (e) => { ptr.down = true; ptr.dx = e.clientX; ptr.dy = e.clientY; });
+window.addEventListener('pointerup', (e) => {
+  ptr.down = false;
+  if (e.pointerType !== 'touch' || e.target !== canvas) return;
+  if (Math.hypot(e.clientX - ptr.dx, e.clientY - ptr.dy) > 12) return;     // c'était un glisser
+  const now = performance.now();
+  if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+    handlePick(e.clientX, e.clientY); lastTap.t = 0;
+  } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return;
+  ptr.x = e.clientX; ptr.y = e.clientY; ptr.dirty = true;
+});
+canvas.addEventListener('pointerleave', () => { ptr.dirty = false; setHover(-1); });
+
+function setHover(i) {
+  if (i === state.hover) return;
+  if (state.hover >= 0) segs[state.hover].classList.remove('hov');
+  state.hover = i;
+  if (i >= 0) segs[i].classList.add('hov');
+  canvas.style.cursor = i >= 0 ? 'pointer' : '';
+}
+function updateHover(now) {
+  if (!ptr.dirty || ptr.down || tw.on || now - ptr.last < 0.05) return;
+  ptr.last = now; ptr.dirty = false;
+  setHover(pickFloorAt(ptr.x, ptr.y));
+}
+
+/* =====================================================================
+   JAUGE DES NIVEAUX (DOM)
+   ===================================================================== */
+const segs = [];
+for (let i = 0; i < FLOORS; i++) {
+  const p = programOf(i), d = document.createElement('div');
+  d.className = 'seg';
+  d.style.setProperty('--c', p.hex);
+  d.dataset.i = i;
+  d.title = `N° ${pad2(i + 1)} — ${p.label} · +${fr2.format(i * FLOOR_H)} m`;
+  gBar.appendChild(d);
+  segs.push(d);
+}
+for (const alt of [0, 50, 100, 150, 200]) {
+  const s = document.createElement('span');
+  s.style.bottom = (alt / TOTAL_H * 100) + '%';
+  s.textContent = alt + ' m';
+  gScale.appendChild(s);
+}
+gBar.addEventListener('click', (e) => {
+  const d = e.target.closest('.seg'); if (!d) return;
+  const i = +d.dataset.i;
+  if (state.T < i + 0.05) { toast(`Niveau ${pad2(i + 1)} pas encore construit`); return; }
+  selectFloor(i); focusFloor(i);
+});
+gBar.addEventListener('mouseover', (e) => { const d = e.target.closest('.seg'); if (d) setHover(+d.dataset.i); });
+gBar.addEventListener('mouseleave', () => setHover(-1));
+
+/* =====================================================================
+   SÉLECTION D'ÉTAGE
+   ===================================================================== */
+function selectFloor(i) {
+  if (i >= 0 && (i >= FLOORS || state.T < i + 0.05)) i = -1;
+  if (state.selected >= 0) segs[state.selected].classList.remove('sel');
+  state.selected = i;
+  floorCard.hidden = i < 0;
+  if (i < 0) { tagEl.classList.remove('on'); return; }
+  segs[i].classList.add('sel');
+  const p = programOf(i);
+  fNum.textContent = 'N° ' + pad2(i + 1);
+  fProg.textContent = p.label;
+  fProg.style.color = p.hex;
+  fAlt.textContent = '+' + fr2.format(i * FLOOR_H) + ' m';
+  fClear.textContent = fr2.format(CLEAR_H) + ' m';
+  fSurf.textContent = '≈ ' + fr0.format(SURF_UTILE) + ' m²';
+  tagNum.textContent = 'N° ' + pad2(i + 1) + '  ·  +' + fr2.format(i * FLOOR_H) + ' m';
+  tagTxt.textContent = p.label;
+  hudTimer = 1;   // rafraîchissement immédiat de l'état
+}
+function stepFloor(d) {
+  const built = Math.min(Math.ceil(Math.min(state.T, FLOORS) - 0.05), FLOORS);
+  if (built <= 0) return;
+  const base = state.selected >= 0 ? state.selected : (d > 0 ? -1 : built);
+  const n = clamp(base + d, 0, built - 1);
+  selectFloor(n); focusFloor(n, 0.6);
+}
+
+/* Étiquette flottante ancrée à droite de l'étage sélectionné */
+const _right = new V3();
+function updateTag() {
+  if (state.selected < 0 || !selGroup.visible) { tagEl.classList.remove('on'); return; }
+  _right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  _v.set(0, selGroup.position.y, 0).addScaledVector(_right, FOOT * 0.72);
+  _v2.copy(_v).project(camera);
+  if (_v2.z > 1 || Math.abs(_v2.x) > 1.2 || Math.abs(_v2.y) > 1.2) { tagEl.classList.remove('on'); return; }
+  const x = clamp((_v2.x * 0.5 + 0.5) * window.innerWidth + 36, 40, window.innerWidth - 240);
+  const y = clamp((-_v2.y * 0.5 + 0.5) * window.innerHeight, 30, window.innerHeight - 30);
+  tagEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%)`;
+  tagEl.classList.add('on');
+}
+
+/* =====================================================================
+   INTERFACE — commandes
+   ===================================================================== */
+function setRangeFill(r) {
+  const p = (r.value - r.min) / (r.max - r.min) * 100;
+  r.style.setProperty('--p', p.toFixed(2) + '%');
+}
+
+function syncPlayBtn() {
+  const done = state.T >= T_END - 1e-6;
+  btnPlay.textContent = state.playing ? 'Pause' : (done ? 'Rejouer' : 'Lecture');
+  btnPlay.classList.toggle('active', state.playing);
+}
+function togglePlay() {
+  if (state.T >= T_END - 1e-6 && !state.playing) { state.T = 0; state.playing = true; }
+  else state.playing = !state.playing;
+  syncPlayBtn();
+}
+function resetBuild() {
+  state.T = 0; state.playing = true;
+  selectFloor(-1);
+  syncPlayBtn();
+  toast('Chantier réinitialisé');
+}
+btnPlay.addEventListener('click', togglePlay);
+btnReset.addEventListener('click', resetBuild);
+
+rngSpeed.addEventListener('input', () => {
+  state.speed = parseFloat(rngSpeed.value);
+  outSpeed.textContent = '×' + fr2.format(state.speed);
+  setRangeFill(rngSpeed);
+});
+
+/* Curseur de phasage (absent en V1) : parcourt librement le chantier */
+let scrubbing = false;
+rngProg.max = String(T_END);
+rngProg.addEventListener('pointerdown', () => { scrubbing = true; });
+window.addEventListener('pointerup', () => { scrubbing = false; });
+rngProg.addEventListener('input', () => {
+  state.T = parseFloat(rngProg.value);
+  if (state.playing) { state.playing = false; syncPlayBtn(); }
+  setRangeFill(rngProg);
+  hudTimer = 1;
+});
+
+function setExplode(v) {
+  state.explodeTarget = v;
+  rngExplode.value = String(v);
+  setRangeFill(rngExplode);
+  outExplode.textContent = fr2.format(v) + ' m';
+  const on = v > 0.01;
+  btnExplode.classList.toggle('active', on);
+  btnExplode.setAttribute('aria-pressed', String(on));
+  btnExplode.textContent = on ? "Refermer la vue" : "Activer l'éclatement";
+  updateModeLabel();
+}
+function toggleExplode() {
+  setExplode(state.explodeTarget > 0.01 ? 0 : 2.4);
+  if (state.selected < 0) flyView('home');
+  else focusFloor(state.selected);
+}
+rngExplode.addEventListener('input', () => setExplode(parseFloat(rngExplode.value)));
+btnExplode.addEventListener('click', toggleExplode);
+
+/* Modes (l'éclatement est désormais indépendant et cumulable) */
+document.querySelectorAll('button.mode').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('button.mode').forEach((b) => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  updateModeLabel();
+}
+function updateModeLabel() {
+  tMode.textContent = MODES[state.mode].label + (state.explodeTarget > 0.01 ? ' · ÉCLATÉ' : '');
+}
+
+function setNight(on) {
+  state.nightTarget = on ? 1 : 0;
+  btnNight.classList.toggle('active', on); btnDay.classList.toggle('active', !on);
+  btnNight.setAttribute('aria-pressed', String(on)); btnDay.setAttribute('aria-pressed', String(!on));
+}
+btnDay.addEventListener('click', () => setNight(false));
+btnNight.addEventListener('click', () => setNight(true));
+
+function setAutoRotate(on) {
+  state.autoRotate = on;
+  btnRotate.textContent = 'Rotation auto : ' + (on ? 'ON' : 'OFF');
+  btnRotate.classList.toggle('active', on);
+  btnRotate.setAttribute('aria-pressed', String(on));
+}
+btnRotate.addEventListener('click', () => setAutoRotate(!state.autoRotate));
+document.querySelectorAll('button.view').forEach((b) => b.addEventListener('click', () => flyView(b.dataset.view)));
+
+/* Carte d'étage */
+$('fUp').addEventListener('click', () => stepFloor(+1));
+$('fDown').addEventListener('click', () => stepFloor(-1));
+$('fFocus').addEventListener('click', () => { if (state.selected >= 0) focusFloor(state.selected); });
+$('fClose').addEventListener('click', () => selectFloor(-1));
+
+/* ---------- Outils : capture, plein écran, qualité, aide ---------- */
+function capture() {
+  renderFrame();                                   // tampon WebGL encore valide dans cette tâche
+  const src = renderer.domElement;
+  const c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d');
+  g.drawImage(src, 0, 0);
+  const s = c.height / 900, H = c.height;
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+  g.fillStyle = 'rgba(4,7,13,.62)'; g.fillRect(24 * s, H - 104 * s, 420 * s, 80 * s);
+  g.fillStyle = '#41d8ff'; g.fillRect(24 * s, H - 104 * s, 3 * s, 80 * s);
+  g.textBaseline = 'alphabetic';
+  g.font = `700 ${28 * s}px Rajdhani, Inter, sans-serif`; g.fillStyle = '#ffffff';
+  g.fillText('JLV TOWER', 42 * s, H - 70 * s);
+  g.font = `500 ${11 * s}px Inter, sans-serif`; g.fillStyle = '#d8b25c';
+  g.fillText('ARCHITECTURAL INTELLIGENCE — JLV LABS', 42 * s, H - 50 * s);
+  g.fillStyle = '#7d8ea3';
+  g.fillText(`${tMode.textContent} · ${state.night > 0.5 ? 'NUIT' : 'JOUR'} · ${now.toLocaleDateString('fr-FR')}`, 42 * s, H - 33 * s);
+  c.toBlob((b) => {
+    if (!b) { toast('Capture impossible'); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = `JLV_TOWER_${stamp}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Capture enregistrée');
+  }, 'image/png');
+}
+btnShot.addEventListener('click', capture);
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    if (r && r.catch) r.catch(() => toast('Plein écran indisponible'));
+  } else document.exitFullscreen && document.exitFullscreen();
+}
+btnFull.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => btnFull.classList.toggle('active', !!document.fullscreenElement));
+
+function setQuality(hd, silent) {
+  Q.hd = hd;
+  sun.castShadow = hd;
+  resize();
+  btnQ.textContent = hd ? 'HD' : 'ÉCO';
+  btnQ.classList.toggle('active', hd);
+  btnQ.setAttribute('aria-pressed', String(hd));
+  if (!silent) toast(hd ? 'Qualité HD — ombres & bloom' : 'Mode ÉCO — fluidité prioritaire');
+}
+btnQ.addEventListener('click', () => setQuality(!Q.hd));
+
+let helpOpen = false;
+function toggleHelp(force) {
+  helpOpen = force === undefined ? !helpOpen : force;
+  helpEl.hidden = helpBack.hidden = !helpOpen;
+  btnHelp.classList.toggle('active', helpOpen);
+  if (helpOpen) { hideHint(); $('helpClose').focus(); }
+}
+btnHelp.addEventListener('click', () => toggleHelp());
+$('helpClose').addEventListener('click', () => toggleHelp(false));
+helpBack.addEventListener('click', () => toggleHelp(false));
+
+let toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2200);
+}
+function hideHint() { hintChip.classList.add('off'); }
+setTimeout(hideHint, 10000);
+
+/* Les boutons ne gardent pas le focus après un clic souris (évite Espace = double action) */
+document.addEventListener('pointerup', (e) => {
+  const b = e.target.closest && e.target.closest('button');
+  if (b) b.blur();
+});
+
+/* ---------- Raccourcis clavier ---------- */
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (helpOpen) {
+    if (k === 'Escape' || k === 'h' || k === 'H' || k === '?') { e.preventDefault(); toggleHelp(false); }
+    return;
+  }
+  const inRange = e.target instanceof HTMLInputElement;
+  switch (k) {
+    case ' ': e.preventDefault(); togglePlay(); break;
+    case 'r': case 'R': resetBuild(); break;
+    case 'e': case 'E': toggleExplode(); break;
+    case '1': setMode('arch'); break;
+    case '2': setMode('structure'); break;
+    case '3': setMode('core'); break;
+    case '4': setMode('facade'); break;
+    case 'n': case 'N': setNight(state.nightTarget < 0.5); break;
+    case 'a': case 'A': setAutoRotate(!state.autoRotate); break;
+    case 'c': case 'C': case 'Home': flyView('home'); break;
+    case 'f': case 'F': toggleFullscreen(); break;
+    case 'p': case 'P': capture(); break;
+    case 'q': case 'Q': setQuality(!Q.hd); break;
+    case 'h': case 'H': case '?': toggleHelp(true); break;
+    case 'Escape': selectFloor(-1); break;
+    case 'ArrowUp': case 'PageUp': if (inRange) return; e.preventDefault(); stepFloor(+1); break;
+    case 'ArrowDown': case 'PageDown': if (inRange) return; e.preventDefault(); stepFloor(-1); break;
+    default: return;
+  }
+  hideHint();
+});
+
+/* =====================================================================
+   TÉLÉMÉTRIE (DOM throttlé à ~8 Hz)
+   ===================================================================== */
+let fpsEMA = 60, hudTimer = 0, lastNS = -1, lastNF = -1;
+function updateHUD(dt) {
+  hudTimer += dt;
+  if (hudTimer < 0.12) return;
+  hudTimer = 0;
+  const T = state.T;
+  const tS = Math.min(T, FLOORS), tF = clamp(T - FACADE_LAG, 0, FLOORS);
+  const nS = Math.floor(tS + 1e-6), nF = Math.floor(tF + 1e-6);
+  const pct = T / T_END * 100;
+  const done = T >= T_END - 1e-6;
+
+  tPhase.textContent = done ? 'LIVRÉE ✓' : T >= T_CROWN0 ? 'COURONNEMENT' : T >= FLOORS ? 'REPLI GRUE · FAÇADES' : T > 0 ? 'GROS ŒUVRE' : 'EN ATTENTE';
+  tPhase.className = 'v ' + (done ? 'ok' : 'gold');
+  tStruct.textContent = nS + ' / ' + FLOORS;
+  tFac.textContent = nF + ' / ' + FLOORS;
+  const h = T >= T_CROWN0 ? TOTAL_H + SLAB_T + state.crownT * CROWN_H : (T > FLOORS ? TOTAL_H + SLAB_T * clamp01(T - FLOORS) : tS * FLOOR_H);
+  tHeight.textContent = fr2.format(h) + ' m';
+  tTop.textContent = done ? fr2.format(PEAK_H) + ' m' : '—';
+  tSurf.textContent = fr0.format(nF * SURF_UTILE) + ' m²';
+  tProg.textContent = fr0.format(Math.floor(pct)) + ' %';
+  tFps.textContent = Math.round(fpsEMA) + ' · ' + (Q.hd ? 'HD' : 'ÉCO');
+  outProg.textContent = fr0.format(Math.floor(pct)) + ' %';
+  progbar.style.width = pct.toFixed(2) + '%';
+  if (!scrubbing) { rngProg.value = String(T); setRangeFill(rngProg); }
+
+  if (nS !== lastNS || nF !== lastNF) {
+    for (let i = 0; i < FLOORS; i++) {
+      segs[i].classList.toggle('st', i < nS);
+      segs[i].classList.toggle('fa', i < nF);
+    }
+    lastNS = nS; lastNF = nF;
+  }
+
+  const i = state.selected;
+  if (i >= 0) {
+    fState.textContent = tF >= i + 1 ? 'Clos · éclairé' : tS >= i + 1 ? 'Structure achevée' : tS > i ? 'Coulage en cours' : 'Non construit';
+    fState.className = 'v ' + (tF >= i + 1 ? 'ok' : tS > i ? 'cyan' : '');
+  }
+}
+
+/* =====================================================================
+   BOUCLE D'ANIMATION
+   ===================================================================== */
+const clock = new THREE.Clock();
+let firstFrame = true, lowFpsTime = 0, autoEco = false;
+
+let fpsFrames = 0, fpsWin = 0;
+function animate() {
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.1);
+  const el = clock.elapsedTime;
+  /* FPS mesuré sur fenêtre glissante de 0,5 s (fiable même si les images sont rares) */
+  fpsFrames++; fpsWin += rawDt;
+  if (fpsWin >= 0.5) { fpsEMA = fpsFrames / fpsWin; fpsFrames = 0; fpsWin = 0; }
+
+  /* Construction dynamique */
+  if (state.playing && state.T < T_END) {
+    state.T = Math.min(state.T + dt * BASE_R * state.speed, T_END);
+    if (state.T >= T_END) { state.playing = false; syncPlayBtn(); toast('Tour livrée — 56 niveaux'); }
+  }
+
+  /* Transitions fluides : éclatement + jour/nuit */
+  state.explode += (state.explodeTarget - state.explode) * (1 - Math.exp(-dt * 4));
+  if (Math.abs(state.explode - state.explodeTarget) < 1e-4) state.explode = state.explodeTarget;
+  state.night += (state.nightTarget - state.night) * (1 - Math.exp(-dt * 2.2));
+  if (Math.abs(state.night - state.nightTarget) < 1e-4) state.night = state.nightTarget;
+
+  updateTower(false);
+  updateFades(dt, false);
+  applyDayNight(false);
+  updateFlicker(dt);
+
+  /* Grue : orientation de la flèche, chariot, levage */
+  if (crane.visible) {
+    craneHead.rotation.y = el * 0.12 + 0.6 * Math.sin(el * 0.21);
+    const tx = 22 + 14 * Math.sin(el * 0.35);
+    const L = 15 + 10 * Math.sin(el * 0.5 + 1);
+    trolley.position.set(tx, -0.15, 0);
+    cable.scale.y = L; cable.position.set(tx, -L / 2, 0);
+    load.position.set(tx, -L - 0.4, 0); load.rotation.y = el * 0.4;
+  }
+
+  /* Feux d'obstacle (clignotants) + front de chantier + projecteurs */
+  const blink = 0.06 + 0.94 * Math.pow(Math.max(0, Math.sin(el * Math.PI * 0.9)), 6);
+  const redK = blink * lerp(1.2, 3.2, state.night);
+  matRed.color.setRGB(redK, redK * 0.06, redK * 0.04);
+  frontMat.opacity = 0.45 + 0.4 * Math.sin(el * 4);
+  workLight.position.set(0, front.position.y + 8, 0);
+  workLight.intensity = front.visible ? 1800 * state.night : 0;
+  crownHalo.position.set(0, crown.position.y + 20, 0);
+  crownHalo.intensity = 1400 * state.night * state.crownT * FADES.crown.cur;
+
+  /* Sélection + survol */
+  if (state.selected >= 0) {
+    selGroup.position.y = floorCenterY(state.selected);
+    selGroup.visible = state.T > state.selected + 0.05;
+    if (selGroup.visible) {
+      const pulse = 0.55 + 0.45 * Math.sin(el * 3.2);
+      selFill.material.opacity = 0.06 + 0.08 * pulse;
+      selEdges.material.opacity = 0.5 + 0.5 * pulse;
+    }
+  } else selGroup.visible = false;
+  updateHover(el);
+  const hv = state.hover;
+  hovEdges.visible = hv >= 0 && hv !== state.selected && state.T > hv + 0.05;
+  if (hovEdges.visible) hovEdges.position.y = floorCenterY(hv);
+
+  /* Caméra */
+  updateTween(dt);
+  controls.autoRotate = state.autoRotate && !tw.on;
+  controls.update(dt);
+  const t = controls.target;
+  t.set(clamp(t.x, -300, 300), clamp(t.y, 0, 560), clamp(t.z, -300, 300));
+  if (camera.position.y < 1.5) { camera.position.y = 1.5; camera.lookAt(t); }   // jamais sous le sol
+
+  skyGroup.position.copy(camera.position);
+  updateSun();
+  updateTag();
+
+  renderFrame();
+  updateHUD(dt);
+
+  /* Adaptation automatique si la machine peine (une seule fois) */
+  if (Q.hd && !autoEco && el > 6) {
+    lowFpsTime = fpsEMA < 22 ? lowFpsTime + rawDt : 0;
+    if (lowFpsTime > 4) { autoEco = true; setQuality(false, true); toast('Qualité adaptée automatiquement : ÉCO'); }
+  }
+
+  if (firstFrame) {
+    firstFrame = false;
+    window.__JLV_READY = true;
+    $('loader').classList.add('done');
+  }
+}
+
+/* Initialisation */
+updateTower(true);
+updateFades(0, true);
+applyDayNight(true);
+updateSun();
+setMode('arch');
+setNight(false);
+setAutoRotate(state.autoRotate);
+setExplode(0);
+syncPlayBtn();
+outSpeed.textContent = '×' + fr2.format(state.speed);
+[rngSpeed, rngProg, rngExplode].forEach(setRangeFill);
+renderer.setAnimationLoop(animate);
+window.JLV = { state, scene, camera, controls, THREE };   // accès console (débogage)
+console.log('[JLV TOWER V2] Scène initialisée —', FLOORS, 'étages ·', TOTAL_H, 'm · Three.js r' + THREE.REVISION);
+</script>
+</body>
+</html>
